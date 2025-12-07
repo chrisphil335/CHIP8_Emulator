@@ -1,0 +1,14 @@
+# Compiled Object and Library Files
+*.o
+*.obj
+*.so
+*.a
+*.dll
+
+# Executables
+*.exe
+*.out
+
+# Editor and OS Artifacts
+*~
+.DS_Store

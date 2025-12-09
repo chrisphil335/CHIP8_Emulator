@@ -73,6 +73,12 @@ void emulate_cycle(Chip8 *chip8)
 {
     chip8 -> opcode = chip8 -> memory[chip8 -> pc] << 8 | chip8 -> memory[chip8 -> pc + 1];
 
+    // Helper variables
+    uint16_t NNN = chip8 -> opcode & 0x0FFF; // 12-bit address
+    uint16_t NN = chip8 -> opcode & 0x00FF; // 8-bit constant
+    uint8_t X = (chip8 -> opcode & 0x0F00) >> 8; // 4-bit Vx register index
+    uint8_t Y = (chip8 -> opcode & 0x00F0) >> 4; // 4-bit Vy register index
+
     switch(chip8 -> opcode & 0xF000) // Extract the first nibble (0xN000)
     {
         case 0x0000: // Opcode class 0x0...
@@ -83,6 +89,7 @@ void emulate_cycle(Chip8 *chip8)
                     // ACTION: Zero out the entire graphics array (using memset)
                     memset(chip8 -> graphics, 0, SCREEN_WIDTH * SCREEN_HEIGHT);
                     chip8 -> draw_flag = true;
+                    chip8 -> pc += 2;
                     break;
 
                 case 0xEE: // 0x00EE: RET - Return from subroutine
@@ -95,12 +102,25 @@ void emulate_cycle(Chip8 *chip8)
                     printf("Unknown 0x0 opcode: 0x%X\n", chip8 -> opcode);
             }
             break;
+        
+        case 0x1000: // 0x1NNN: JP addr - Jump to address NNN
+            chip8 -> pc = NNN;
+            break;
 
-        // Add more cases
+        case 0x2000: // 0x2NNN: CALL addr - Call subroutine at NNN
+            // ACTION 1: Push the current PC onto the stack.
+            chip8 -> stack[chip8 -> sp] = chip8 -> pc;
+            // ACTION 2: Increment the Stack Pointer.
+            chip8 -> sp += 1;
+            // ACTION 3: Set PC to the subroutine address.
+            chip8 -> pc = NNN;
+            break;
+        
+        
+            // Add more cases
 
         default:
             printf("Unknown opcode 0x%X\n", chip8 -> opcode);
     }
 
-    chip8 -> pc += 2;
 }

@@ -59,11 +59,48 @@ void load_rom(Chip8 *chip8, const char *path)
 
     if(file_size > MEMORY_SIZE - PROGRAM_START_ADDRESS)
     {
-        printf("Error: rom is too large\n");
+        printf("Error: rom is too large!\n");
         exit(EXIT_FAILURE);
     }
 
     fread(chip8 -> memory + PROGRAM_START_ADDRESS, file_size, 1, file);
 
     fclose(file);
+}
+
+
+void emulate_cycle(Chip8 *chip8)
+{
+    chip8 -> opcode = chip8 -> memory[chip8 -> pc] << 8 | chip8 -> memory[chip8 -> pc + 1];
+
+    switch(chip8 -> opcode & 0xF000) // Extract the first nibble (0xN000)
+    {
+        case 0x0000: // Opcode class 0x0...
+            // Use the last byte (0x00XX) to determine the instruction
+            switch(chip8 -> opcode & 0x00FF)
+            {
+                case 0xE0: // 0x00E0: CLS - Clear Screen
+                    // ACTION: Zero out the entire graphics array (using memset)
+                    memset(chip8 -> graphics, 0, SCREEN_WIDTH * SCREEN_HEIGHT);
+                    chip8 -> draw_flag = true;
+                    break;
+
+                case 0xEE: // 0x00EE: RET - Return from subroutine
+                    // ACTION: Decrement SP, then set PC to the address stored on the stack
+                    chip8 -> sp -= 1;
+                    chip8 -> pc = chip8 -> stack[chip8 -> sp];
+                    break;
+
+                default:
+                    printf("Unknown 0x0 opcode: 0x%X\n", chip8 -> opcode);
+            }
+            break;
+
+        // Add more cases
+
+        default:
+            printf("Unknown opcode 0x%X\n", chip8 -> opcode);
+    }
+
+    chip8 -> pc += 2;
 }
